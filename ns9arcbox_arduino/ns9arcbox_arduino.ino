@@ -6,20 +6,43 @@
 // Broches des boutons
 const int BUTTON_PIN_1 = 2;
 const int BUTTON_PIN_2 = 4;
-const int BUTTON_PIN_3 = 6;
 
 // Broches des LED
 const int LED_PIN_1 = 3;
 const int LED_PIN_2 = 5;
-const int LED_PIN_3 = 7;
 
 // Création des boutons
 Bounce2::Button but0;
 Bounce2::Button but1;
-Bounce2::Button but2;
 
 // Communication OSC
 MicroOscSlip<128> monOsc(&Serial);
+
+// Gestion du jeu
+int boutonActif = -1;
+
+bool cooldown = false;
+
+unsigned long tempsCooldown = 0;
+const unsigned long COOLDOWN_DURATION = 500;
+
+// Choisir un bouton aléatoire
+void choisirBouton()
+{
+    boutonActif = random(0, 2);
+
+    // Éteindre les deux LED
+    digitalWrite(LED_PIN_1, LOW);
+    digitalWrite(LED_PIN_2, LOW);
+
+    // Allumer le bouton choisi
+    if (boutonActif == 0) {
+        digitalWrite(LED_PIN_1, HIGH);
+    }
+    else {
+        digitalWrite(LED_PIN_2, HIGH);
+    }
+}
 
 void setup()
 {
@@ -32,57 +55,63 @@ void setup()
     but1.attach(BUTTON_PIN_2, INPUT_PULLUP);
     but1.setPressedState(LOW);
 
-    but2.attach(BUTTON_PIN_3, INPUT_PULLUP);
-    but2.setPressedState(LOW);
-
     // Configuration des LED
     pinMode(LED_PIN_1, OUTPUT);
     pinMode(LED_PIN_2, OUTPUT);
-    pinMode(LED_PIN_3, OUTPUT);
 
-    // LED allumées au départ
-    digitalWrite(LED_PIN_1, HIGH);
-    digitalWrite(LED_PIN_2, HIGH);
-    digitalWrite(LED_PIN_3, HIGH);
+    // Initialiser le hasard
+    randomSeed(analogRead(A0));
+
+    // Premier bouton aléatoire
+    choisirBouton();
 }
 
 void loop()
 {
-    // Mise à jour des boutons
+    // Actualiser les boutons
     but0.update();
     but1.update();
-    but2.update();
 
-    // BOUTON 1
-    digitalWrite(LED_PIN_1, but0.isPressed() ? LOW : HIGH);
+    // Gestion du cooldown
+    if (cooldown) {
 
-    if (but0.pressed()) {
-        monOsc.sendInt("/but0", 1);
+        if (millis() - tempsCooldown >= COOLDOWN_DURATION) {
+            cooldown = false;
+            choisirBouton();
+        }
+
+        return;
     }
 
-    if (but0.released()) {
-        monOsc.sendInt("/but0", 0);
+    // BOUTON 1
+    if (boutonActif == 0 && but0.pressed()) {
+
+        monOsc.sendInt("/but0", 1);
+
+        // Éteindre la LED
+        digitalWrite(LED_PIN_1, LOW);
+
+        // Désactiver le bouton
+        boutonActif = -1;
+
+        // Démarrer le cooldown
+        cooldown = true;
+        tempsCooldown = millis();
     }
 
     // BOUTON 2
-    digitalWrite(LED_PIN_2, but1.isPressed() ? LOW : HIGH);
+    if (boutonActif == 1 && but1.pressed()) {
 
-    if (but1.pressed()) {
         monOsc.sendInt("/but1", 1);
-    }
 
-    if (but1.released()) {
-        monOsc.sendInt("/but1", 0);
-    }
+        // Éteindre la LED
+        digitalWrite(LED_PIN_2, LOW);
 
-    // BOUTON 3
-    digitalWrite(LED_PIN_3, but2.isPressed() ? LOW : HIGH);
+        // Désactiver le bouton
+        boutonActif = -1;
 
-    if (but2.pressed()) {
-        monOsc.sendInt("/but2", 1);
-    }
-
-    if (but2.released()) {
-        monOsc.sendInt("/but2", 0);
+        // Démarrer le cooldown
+        cooldown = true;
+        tempsCooldown = millis();
     }
 }

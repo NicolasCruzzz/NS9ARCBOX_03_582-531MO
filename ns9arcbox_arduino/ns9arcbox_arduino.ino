@@ -44,6 +44,21 @@ void choisirBouton()
     }
 }
 
+// Commencer le cooldown
+void commencerCooldown()
+{
+    // Éteindre les deux LED
+    digitalWrite(LED_PIN_1, LOW);
+    digitalWrite(LED_PIN_2, LOW);
+
+    // Désactiver le bouton actif
+    boutonActif = -1;
+
+    // Démarrer le cooldown
+    cooldown = true;
+    tempsCooldown = millis();
+}
+
 void setup()
 {
     Serial.begin(115200);
@@ -84,34 +99,24 @@ void loop()
     }
 
     // BOUTON 1
-    if (boutonActif == 0 && but0.pressed()) {
+    if (but0.pressed()) {
 
-        monOsc.sendInt("/but0", 1);
+        // Envoyer OSC seulement si le bouton 1 est actif
+        if (boutonActif == 0) {
+            monOsc.sendInt("/but0", 1);
+        }
 
-        // Éteindre la LED
-        digitalWrite(LED_PIN_1, LOW);
-
-        // Désactiver le bouton
-        boutonActif = -1;
-
-        // Démarrer le cooldown
-        cooldown = true;
-        tempsCooldown = millis();
+        commencerCooldown();
     }
 
     // BOUTON 2
-    if (boutonActif == 1 && but1.pressed()) {
+    else if (but1.pressed()) {
 
-        monOsc.sendInt("/but1", 1);
+        // Envoyer OSC seulement si le bouton 2 est actif
+        if (boutonActif == 1) {
+            monOsc.sendInt("/but1", 1);
+        }
 
-        // Éteindre la LED
-        digitalWrite(LED_PIN_2, LOW);
-
-        // Désactiver le bouton
-        boutonActif = -1;
-
-        // Démarrer le cooldown
-        cooldown = true;
-        tempsCooldown = millis();
+        commencerCooldown();
     }
 }
